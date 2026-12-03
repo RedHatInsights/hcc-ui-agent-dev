@@ -1,5 +1,31 @@
 workflow: jira-sprint
 source: jira
+runtime: opencode
+provider: rehor-openai
+model: gpt-6.1-sol
+image:
+  repository: quay.io/redhat-services-prod/rh-platform-experien-tenant/hcc-ui-agent-dev
+  tag: latest
+env:
+  BOT_INSTANCE_ID: Řehoř zvaný Straka
+  BOT_LABEL: hcc-ai-ui
+  BOT_BOARD_NAME: PlatEx UI - The Forge
+  BOT_SPRINT_PREFIX: HCC UI Sprint
+  BOT_INCLUDE_BACKLOG: 'true'
+  BOT_CONFIG_PATH: instance/ui-config
+  BOT_EXECUTION_ENGINE: coordinator
+preflights:
+  - gh-pr-status
+  - gl-mr-status
+  - id: jira-sprint
+    with:
+      label: hcc-ai-ui
+      include_backlog: true
+schedule:
+  triggers:
+    - timezone: America/New_York
+      start: "0 9 * * 1-5"
+      end: "0 18 * * 1-5"
 envs:
   - node
   - patternfly-mcp

@@ -13,6 +13,8 @@ parameters:
   value: hcc-ai-bot
 - name: BOT_REPLICAS
   value: "0"
+- name: BOT_KEDA_DESIRED_REPLICAS
+  value: "1"
 - name: BOT_BOARD_NAME
   value: ""
 - name: BOT_SPRINT_PREFIX
@@ -265,4 +267,4 @@ objects:
         timezone: "America/New_York"
         start: "0 9 * * 1-5"
         end: "0 18 * * 1-5"
-        desiredReplicas: "1"
+        desiredReplicas: "${BOT_KEDA_DESIRED_REPLICAS}"
