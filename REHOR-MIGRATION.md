@@ -5,14 +5,51 @@ The current app-interface source has one Console UI target: `devbot-ui` in
 other deployment sources before treating that inventory as complete. The legacy
 runner remains scheduled for 09:00–18:00 Monday–Friday, America/New_York.
 
+## Profile and runtime contract
+
+- Runner source is pinned to Rehor
+  `f72459662e0d1fb357c27f90c7e52ba9220ffaac`. This is the revision also
+  proposed by [hcc-ui-agent-dev PR #50](https://github.com/RedHatInsights/hcc-ui-agent-dev/pull/50);
+  that PR's Python runner validation does
+  not establish compatibility with this profile's OpenCode/coordinator path.
+  Verify the deployed dispatcher revision against this pin before rollout.
+- The profile already includes the `browser` env. Its frontend persona needs
+  stage access, approved sandbox SSO credentials, and the authenticated
+  screenshot upload helper. Those deployment inputs require separate setup.
+- The profile intentionally omits `jira-sprint.with.email`. The dispatcher
+  reads `BOT_JIRA_EMAIL` from its deployment Secret and passes it as the
+  preflight run context's `jiraEmail`; `jira-sprint` uses that identity when no
+  nonblank `with.email` is declared. This preserves bot-assigned sprint and
+  backlog candidate pickup. Verify the deployed Secret key and a controlled
+  pickup in each path before enabling this instance.
+- OpenCode loads the instance `AGENTS.md` after the Rehor core and workflow
+  instruction layers. `opencode.json` explicitly includes it so its supported
+  diagnostics and screenshot upload instructions override conflicting workflow
+  guidance.
+
+Compatibility evidence to record before cutover: deployed dispatcher Rehor
+commit and image digest; promoted Console UI runner image digest; resolved
+profile image tag; profile discovery and all three preflights against those
+images; one no-work cycle; controlled bot-assigned sprint and backlog pickup;
+browser navigation and authenticated screenshot upload. The source checks in
+this PR do not substitute for those live checks.
+
+Source checks on this pin (2026-12-16, Node 22): Rehor preflights and dispatcher
+builds passed; `jira-sprint.test.mjs` passed 46 tests, including bot-assigned
+sprint and backlog fallback; dispatcher profile tests passed 26 tests;
+discovery found exactly one Console UI profile and validated all three declared
+preflights. Coordinator typecheck and OpenCode project configuration tests
+passed (51 tests), including the order of workflow and instance instructions.
+
 ## Before cutover
 
 1. Confirm the live Deployment, ScaledObject, image digest, instance ID, Jira
    label/board, Secret names and keys, and recent work history. Check whether
    other environments run this instance.
 2. Build and promote a runner image from this repository with the pinned Rehor
-   revision. Confirm the `latest` tag in the profile resolves to that build and
-   that the deployed dispatcher supports its profile and preflights. Test
+   revision. Record its immutable digest, confirm the `latest` tag in the profile
+   resolves to that build, and confirm the deployed dispatcher supports its
+   OpenCode/coordinator profile and preflights. Test
    profile discovery, a no-work cycle, and repository/Jira access.
 3. Provision a dedicated Console UI tier-2 Slack webhook Secret through
    app-interface and ESO. Grant the dispatcher `get` on that Secret only.

@@ -9,7 +9,9 @@ Frontend app in Red Hat Hybrid Cloud Console ecosystem.
 - PatternFly components. Use `hcc-patternfly-data-view` MCP for docs/examples/source.
 - React best practices, existing codebase patterns.
 - TypeScript. All new code properly typed.
-- LSP `get_diagnostics` before committing.
+- Before committing, run the repository's available lint, type-check, test,
+  and build scripts sequentially and inspect their output. Do not call LSP
+  `get_diagnostics`; this OpenCode runtime does not provide it.
 - Check PatternFly docs via MCP for correct API usage.
 - **npm scripts only** — `npm test`, `npm run lint`, `npm run build`. Never `npx jest`/`npx eslint`/`npx tsc`/`tsx` directly. Check `package.json` for scripts.
 - **NEVER run npm commands in parallel** — `npm test`, `npm run lint`, `npm run build`, `npx tsc` are memory-heavy. Always run them sequentially (one finishes before the next starts). Parallel execution causes OOMKill in the container.
@@ -73,7 +75,9 @@ Chrome navigates `https://stage.foo.redhat.com:1337/` → resolves 127.0.0.1 via
 5. **Navigate**: chrome-devtools MCP `navigate_page` → affected page URL.
 
 6. **SSO login** — two-step:
-   - Read creds from `/home/botuser/app/.credentials` (JSON: `{"sso": {"username": "...", "password": "..."}}`). Env vars are unset at startup.
+   - Use the approved credentials provisioned for the dispatcher sandbox. If
+     they are unavailable, report visual verification as blocked; do not
+     assume the legacy runner's `.credentials` file is mounted.
    - Snapshot → find username field + "Next" btn.
    - `fill` username → `click` "Next".
    - `wait_for` `["Password"]` → `fill` password → `click` "Log in".
@@ -85,10 +89,11 @@ Chrome navigates `https://stage.foo.redhat.com:1337/` → resolves 127.0.0.1 via
 
 9. **Upload to PR** — never commit screenshots, never base64 data URIs:
    - Save `/tmp/RHCLOUD-12345-after.png`.
-   - Fork name from `project-repos.json` `url` field.
-   - Ensure release: `gh release create bot-screenshots --repo <fork> --title "Bot Screenshots" --notes "Automated"` (if missing)
-   - Upload: `gh release upload bot-screenshots /tmp/RHCLOUD-12345-after.png --repo <fork> --clobber`
-   - PR comment: `gh pr comment <n> --repo <upstream> --body "### After fix\n![after](https://github.com/<fork>/releases/download/bot-screenshots/RHCLOUD-12345-after.png)"`
+   - Get the target repository from `project-repos.json`.
+   - Upload: `python3 .claude/skills/gh-release-upload/upload.py /tmp/RHCLOUD-12345-after.png <owner/repo>`.
+   - Use the returned image link in the PR comment. The dispatcher authenticates
+     this helper through `GH_RELEASE_UPLOAD_URL` and `/screenshots/upload`.
+     If upload is unavailable, report the block instead of posting a broken link.
 
 10. **Stop everything** — mandatory: `lsof -ti :1337,:8003,:9912 | xargs kill`. Verify: should return nothing.
 
@@ -130,11 +135,14 @@ Do NOT commit this patch — it's container-specific. `git checkout -- playwrigh
 
 #### Run tests
 
+Run authenticated E2E only when the dispatcher sandbox has approved SSO
+credentials. Set `E2E_USER` and `E2E_PASSWORD` from that provisioned source
+without printing either value. If they are unavailable, report the E2E check as
+blocked; do not read the legacy runner's `.credentials` file.
+
 ```bash
 export NODE_TLS_REJECT_UNAUTHORIZED=0
 export PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers
-export E2E_USER=$(python3.12 -c "import json; c=json.load(open('/home/botuser/app/.credentials')); print(c['sso']['username'])")
-export E2E_PASSWORD=$(python3.12 -c "import json; c=json.load(open('/home/botuser/app/.credentials')); print(c['sso']['password'])")
 
 npx playwright test --workers=1 --max-failures=1 --reporter=list
 ```
