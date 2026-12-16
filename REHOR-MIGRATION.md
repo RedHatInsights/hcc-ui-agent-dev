@@ -8,11 +8,17 @@ runner remains scheduled for 09:00–18:00 Monday–Friday, America/New_York.
 ## Profile and runtime contract
 
 - Runner source is pinned to Rehor
-  `f72459662e0d1fb357c27f90c7e52ba9220ffaac`. This is the revision also
-  proposed by [hcc-ui-agent-dev PR #50](https://github.com/RedHatInsights/hcc-ui-agent-dev/pull/50);
-  that PR's Python runner validation does
-  not establish compatibility with this profile's OpenCode/coordinator path.
-  Verify the deployed dispatcher revision against this pin before rollout.
+  `5b5532eaf99bbdc88e37fce335e3660a9c158cfa`. The app-interface source
+  inspected for this PR names stage dispatcher image tag
+  `61d2b867bee23ed9af4b95889fe02dd2d2fd3f31`, whose Rehor source
+  descends from this runner pin. That source relationship does not establish
+  compatibility with the live image; verify the deployed dispatcher digest and
+  an OpenCode/coordinator cycle before rollout. The next Rehor commit,
+  `f724596`, is proposed by [hcc-ui-agent-dev PR #50](https://github.com/RedHatInsights/hcc-ui-agent-dev/pull/50)
+  but currently fails this instance's container build: its stricter installer
+  rejects the skill-only `slack` env because it has no `install.sh`. Keep
+  `slack` active for the notification skill and coordinate a Rehor fix before
+  advancing the pin.
 - The profile already includes the `browser` env. Its frontend persona needs
   stage access, approved sandbox SSO credentials, and the authenticated
   screenshot upload helper. Those deployment inputs require separate setup.
@@ -40,6 +46,9 @@ sprint and backlog fallback; dispatcher profile tests passed 26 tests;
 discovery found exactly one Console UI profile and validated all three declared
 preflights. Coordinator typecheck and OpenCode project configuration tests
 passed (51 tests), including the order of workflow and instance instructions.
+The full `dev-bot/Dockerfile.runner` build passed locally on arm64 with the
+selected `slack` and `browser` presets. Konflux's build and a promoted image
+digest still require verification on its build architecture.
 
 ## Before cutover
 
